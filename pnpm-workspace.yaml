@@ -2,3 +2,10 @@ packages:
   - "apps/*"
   - "packages/*"
   - "services/*"
+  - "tests/*"
+
+# Install scripts stay off. These three only build optional native parts that Testcontainers can do without.
+allowBuilds:
+  cpu-features: false
+  protobufjs: false
+  ssh2: false
