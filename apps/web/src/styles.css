@@ -1,0 +1,8 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
+main { max-width: 44rem; margin: 0 auto; padding: 2rem 1rem; }
+.services { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; padding: 0; list-style: none; }
+.service { border: 1px solid light-dark(#cfd4d1, #47504b); border-radius: 0.5rem; padding: 1rem; }
+.service h2 { margin: 0; font-size: 1.125rem; text-transform: capitalize; }
+.status { font-weight: 600; margin: 0.25rem 0; }
+.status-up { color: light-dark(#17683a, #7ad69d); }
+.status-down, .status-unreachable { color: light-dark(#a3271b, #ff9d92); }
