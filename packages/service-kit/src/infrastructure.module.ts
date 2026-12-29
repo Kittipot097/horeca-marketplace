@@ -1,21 +1,34 @@
-import { type DynamicModule, Inject, Logger, Module, type OnApplicationShutdown } from "@nestjs/common";
+import { type DynamicModule, Inject, Logger, Module, type OnApplicationShutdown, type OnModuleInit } from "@nestjs/common";
 import { type AmqpConnectionManager, connect } from "amqp-connection-manager";
 import pg from "pg";
+import { migrate, type Migration } from "./database.js";
 import type { ServiceEnv } from "./env.js";
 import { HEALTH_CHECKS, HealthController, type HealthChecks, SERVICE_NAME } from "./health.controller.js";
+import { MessageBus } from "./message-bus.js";
+import { outboxMigration } from "./outbox.js";
 
 export const DATABASE = Symbol("DATABASE");
-export const BROKER = Symbol("BROKER");
+const BROKER = Symbol("BROKER");
+const MIGRATIONS = Symbol("MIGRATIONS");
 
-/** The database pool, the broker connection and the health endpoints every service needs. */
+export interface InfrastructureOptions {
+  service: string;
+  env: ServiceEnv;
+  migrations: readonly Migration[];
+  /** How often a failing message is delivered again before it goes to the dead queue. */
+  maxAttempts?: number;
+}
+
+/** The database, the message bus and the health endpoints every service needs. */
 @Module({})
-export class InfrastructureModule implements OnApplicationShutdown {
+export class InfrastructureModule implements OnModuleInit, OnApplicationShutdown {
   constructor(
     @Inject(DATABASE) private readonly database: pg.Pool,
-    @Inject(BROKER) private readonly broker: AmqpConnectionManager,
+    @Inject(MIGRATIONS) private readonly migrations: readonly Migration[],
+    @Inject(MessageBus) private readonly bus: MessageBus,
   ) {}
 
-  static forService(service: string, env: ServiceEnv): DynamicModule {
+  static forService({ service, env, migrations, maxAttempts }: InfrastructureOptions): DynamicModule {
     const logger = new Logger(service);
     return {
       module: InfrastructureModule,
@@ -23,10 +36,11 @@ export class InfrastructureModule implements OnApplicationShutdown {
       controllers: [HealthController],
       providers: [
         { provide: SERVICE_NAME, useValue: service },
+        { provide: MIGRATIONS, useValue: [outboxMigration, ...migrations] },
         {
           provide: DATABASE,
           useFactory: () => {
-            const pool = new pg.Pool({ connectionString: env.DATABASE_URL, connectionTimeoutMillis: 2000 });
+            const pool = new pg.Pool({ connectionString: env.DATABASE_URL, connectionTimeoutMillis: 5000 });
             // Without a listener, losing an idle connection would crash the process.
             pool.on("error", (error) => logger.warn(`Postgres connection lost: ${error.message}`));
             return pool;
@@ -43,21 +57,33 @@ export class InfrastructureModule implements OnApplicationShutdown {
           },
         },
         {
+          provide: MessageBus,
+          inject: [BROKER, DATABASE],
+          useFactory: (broker: AmqpConnectionManager, database: pg.Pool) => new MessageBus(broker, database, maxAttempts),
+        },
+        {
           provide: HEALTH_CHECKS,
-          inject: [DATABASE, BROKER],
-          useFactory: (database: pg.Pool, broker: AmqpConnectionManager): HealthChecks => ({
+          inject: [DATABASE, MessageBus],
+          useFactory: (database: pg.Pool, bus: MessageBus): HealthChecks => ({
             postgres: async () => void (await database.query("select 1")),
             rabbitmq: async () => {
-              if (!broker.isConnected()) throw new Error("not connected");
+              if (!bus.isReady()) throw new Error("not ready");
             },
           }),
         },
       ],
-      exports: [DATABASE, BROKER],
+      exports: [DATABASE, MessageBus],
     };
   }
 
+  /** A service without its tables is useless, so an unreachable database stops the start. */
+  async onModuleInit() {
+    await migrate(this.database, this.migrations);
+    this.bus.start();
+  }
+
   async onApplicationShutdown() {
-    await Promise.all([this.broker.close(), this.database.end()]);
+    await this.bus.stop();
+    await this.database.end();
   }
 }

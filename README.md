@@ -7,8 +7,17 @@ This is a practice project with made-up data, built in small reviewed steps. It 
 of ordering that are hard to get right across services: never selling stock twice, surviving
 duplicate messages, and finishing an order when one service was down.
 
-> **Status: step 1 of 6.** The services, their databases, the broker, the web app and CI are wired
-> together and checked end to end. There is no ordering feature yet.
+> **Status: step 4 of 6.** Ordering works end to end on one machine. It is not deployed yet, and
+> there are no accounts: anyone who can open it can act as a buyer or a seller.
+
+**In short**
+
+- 200 buyers going for the last 50 units get exactly 50, with two service instances competing.
+- Events are saved in the same transaction as the change they announce, and every consumer accepts
+  the same event twice.
+- With the broker or the catalog down, orders already placed wait and finish later.
+- Business rules are plain TypeScript, written test first. The history shows each failing test
+  before the code that makes it pass.
 
 ## Run it
 
@@ -27,8 +36,20 @@ To work on the code, run only the infrastructure in Docker:
 ```bash
 pnpm infra:up
 pnpm dev          # web on 4300, catalog on 4301, ordering on 4302, reloading on change
-pnpm check        # lint, types, tests with coverage, build: the same as CI
+pnpm check             # lint, types, unit tests, build
+pnpm test:integration  # each service against a throwaway Postgres and RabbitMQ
 ```
+
+With the stack up, three more suites use it from the outside:
+
+```bash
+pnpm acceptance   # the rules in plain English: tests/acceptance/features/ordering.feature
+pnpm e2e          # a real browser, with keyboard and WCAG 2.2 AA checks
+pnpm outage       # stops the broker, the catalog and the database, and checks orders still end up right
+```
+
+`pnpm e2e` needs a browser once: `pnpm --filter @horeca/e2e exec playwright install chromium`.
+The suites leave test products and orders behind; `docker compose down -v` clears them.
 
 The first seconds of `pnpm dev` can log proxy errors, because the web app starts before the services.
 
@@ -51,7 +72,29 @@ flowchart LR
 | `services/catalog` | sellers, products, price tiers and stock |
 | `services/ordering` | orders, split per seller, and their status |
 | `packages/contracts` | zod schemas for what crosses a service boundary |
-| `packages/service-kit` | config, connections and health checks; no business rules |
+| `packages/service-kit` | config, database, outbox, message bus and health checks; no business rules |
+
+### One order, several sellers
+
+```mermaid
+sequenceDiagram
+  actor buyer as Buyer
+  participant ordering
+  participant broker as RabbitMQ
+  participant catalog
+  buyer->>ordering: POST /orders, Idempotency-Key
+  ordering->>catalog: POST /quotes, 2 s limit
+  catalog-->>ordering: price per line
+  Note over ordering: one transaction:<br/>order, one part per seller, one event per part
+  ordering-->>buyer: 201, pending
+  ordering->>broker: SellerOrderPlaced, once per seller
+  broker->>catalog: SellerOrderPlaced
+  Note over catalog: one transaction:<br/>lock stock, decide, take stock, reply event
+  catalog->>broker: StockReserved or StockRejected
+  broker->>ordering: the answer
+  buyer->>ordering: GET /orders/:id
+  ordering-->>buyer: confirmed, partially confirmed or rejected
+```
 
 Each service signs in to its own database and is refused by the other's, so the only way to get
 another service's data is to ask that service.
@@ -61,17 +104,18 @@ another service's data is to ask that service.
 | Step | Result | |
 | --- | --- | --- |
 | 1 | Workspace, services, Docker stack, CI | done |
-| 2 | Pricing, order splitting and order status as plain TypeScript, test first | next |
-| 3 | Orders and stock across services: outbox, idempotent consumers, no overselling | |
-| 4 | Web screens for buyer and seller, with accessibility checks | |
-| 5 | Continuous deployment with a smoke test after each release | |
+| 2 | Pricing, order splitting and order status as plain TypeScript, test first | done |
+| 3 | Orders and stock across services: outbox, idempotent consumers, no overselling | done |
+| 4 | Web screens for buyer and seller, with accessibility checks | done |
+| 5 | Continuous deployment with a smoke test after each release | next |
 | 6 | Load test, one measured bottleneck fixed, one refactoring | |
 
 ## Decisions
 
 - [ADR 0001: Two services, a database each, and a small shared kit](docs/adr/0001-two-services-with-their-own-databases.md)
+- [ADR 0002: Orders and stock agree through events](docs/adr/0002-orders-and-stock-agree-through-events.md)
 
 ## How it is built
 
-I build this with an AI coding tool (Claude Code). Commits it helped with carry a `Co-Authored-By`
-line. From step 2 on, this section will name the parts I wrote myself.
+The code is written with an AI coding tool, Claude Code, under my direction. Its commits carry a
+`Co-Authored-By` line. The ADRs also record what the tests caught in its first versions.

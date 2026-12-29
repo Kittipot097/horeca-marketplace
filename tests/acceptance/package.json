@@ -1,0 +1,16 @@
+{
+  "name": "@horeca/acceptance",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "acceptance": "cucumber-js"
+  },
+  "dependencies": { "@horeca/contracts": "workspace:*" },
+  "devDependencies": {
+    "@cucumber/cucumber": "^13.3.0",
+    "@types/node": "^24.19.0"
+  }
+}
