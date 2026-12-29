@@ -17,9 +17,14 @@ export type DecisionResult =
 export type OrderStatus = "pending" | "confirmed" | "partially_confirmed" | "rejected";
 
 export function applyDecision(state: PartState, decision: StockDecision): DecisionResult {
-  throw new Error(`Not written yet: ${state.status} -> ${decision.status}`);
+  if (state.status === "pending") return { kind: "changed", state: decision };
+  // The broker delivers at least once, so hearing the same answer again is normal.
+  if (state.status === decision.status) return { kind: "unchanged" };
+  return { kind: "conflict", current: state.status };
 }
 
 export function orderStatus(parts: readonly PartState["status"][]): OrderStatus {
-  throw new Error(`Not written yet: ${parts.length} parts`);
+  if (parts.includes("pending")) return "pending";
+  if (!parts.includes("rejected")) return "confirmed";
+  return parts.includes("confirmed") ? "partially_confirmed" : "rejected";
 }
