@@ -15,6 +15,13 @@ export type PriceResult =
   | { ok: false; reason: "invalid_quantity" }
   | { ok: false; reason: "below_minimum"; minimum: number };
 
+/** The highest tier the quantity reaches sets the price of every unit, not only the units above it. */
 export function priceFor(tiers: PriceTiers, quantity: number): PriceResult {
-  throw new Error(`Not written yet: price ${quantity} units with ${tiers.length} tiers`);
+  if (!Number.isInteger(quantity) || quantity < 1) return { ok: false, reason: "invalid_quantity" };
+
+  const reached = tiers.filter((tier) => tier.minQuantity <= quantity);
+  const best = reached.sort((a, b) => b.minQuantity - a.minQuantity)[0];
+  if (!best) return { ok: false, reason: "below_minimum", minimum: Math.min(...tiers.map((tier) => tier.minQuantity)) };
+
+  return { ok: true, unitPrice: best.unitPrice, total: best.unitPrice * quantity };
 }
