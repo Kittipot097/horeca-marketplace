@@ -1,0 +1,1 @@
+{ "default": { "import": ["steps/**/*.ts"], "paths": ["features/**/*.feature"], "format": ["progress"], "strict": true } }
