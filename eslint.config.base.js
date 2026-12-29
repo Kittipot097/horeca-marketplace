@@ -8,6 +8,7 @@ export default tseslint.config(
   {
     rules: {
       "@typescript-eslint/consistent-type-imports": "error",
+      "@typescript-eslint/no-unused-vars": ["error", { varsIgnorePattern: "^_$" }],
       // Nest modules are often empty classes that only carry a decorator.
       "@typescript-eslint/no-extraneous-class": ["error", { allowWithDecorator: true }],
     },
