@@ -1,5 +1,6 @@
-import { parseServiceEnv, startService } from "@horeca/service-kit";
+import { parseEnv, startService } from "@horeca/service-kit";
 import { OrderingModule } from "./app.module.js";
+import { orderingEnv } from "./env.js";
 
-const env = parseServiceEnv(process.env);
+const env = parseEnv(orderingEnv, process.env);
 await startService(OrderingModule.forEnv(env), env.PORT);

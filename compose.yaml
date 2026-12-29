@@ -48,6 +48,7 @@ services:
     environment:
       PORT: 4302
       DATABASE_URL: postgres://ordering:ordering@postgres:5432/ordering
+      CATALOG_URL: http://catalog:4301
       RABBITMQ_URL: amqp://horeca:horeca@rabbitmq:5672
     ports: ["127.0.0.1:4302:4302"]
     depends_on: *infra
