@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+.turbo/
+*.tsbuildinfo
+.env*
+!.env.example
+.DS_Store
+# personal study notes, never published
+.private/
