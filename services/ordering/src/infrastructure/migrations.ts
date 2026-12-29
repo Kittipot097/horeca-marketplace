@@ -28,3 +28,13 @@ export const migrations: readonly Migration[] = [
     `,
   },
 ];
+
+/** Clears orders after a day. An undecided one stays, because its answer may still be on the way. */
+export const demoReset = `
+  delete from order_parts where order_id in (
+    select o.id from orders o where o.placed_at < now() - interval '1 day'
+    and not exists (select from order_parts p where p.order_id = o.id and p.status = 'pending')
+  );
+  delete from orders o where o.placed_at < now() - interval '1 day'
+    and not exists (select from order_parts p where p.order_id = o.id);
+`;

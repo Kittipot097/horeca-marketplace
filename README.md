@@ -26,7 +26,7 @@ You need Docker, Node 24 and pnpm 12.
 ```bash
 pnpm install
 pnpm stack:up     # builds and starts everything, returns when it is healthy
-pnpm smoke        # checks the running stack through the web server
+pnpm smoke        # places an order through the web server and waits for the answer
 ```
 
 Open http://localhost:4300. Stop with `pnpm stack:down`.
@@ -99,6 +99,20 @@ sequenceDiagram
 Each service signs in to its own database and is refused by the other's, so the only way to get
 another service's data is to ask that service.
 
+## Deployment
+
+`render.yaml` describes the online demo. After a merge to `main`, CI runs every check above, asks the
+host to deploy that commit, waits until all three parts report it, and places a real order. A fork
+without the `SITE_URL` repository variable runs the checks and skips the release.
+
+| Setting | Where | |
+| --- | --- | --- |
+| `DATABASE_URL`, `RABBITMQ_URL` | each service | required |
+| `CATALOG_URL` | ordering | required |
+| `WRITES_PER_MINUTE`, `DEMO_RESET` | each service | only for a public demo; off when missing |
+| `SITE_URL` | GitHub variable | address of the web app |
+| `DEPLOY_HOOK_CATALOG`, `DEPLOY_HOOK_ORDERING`, `DEPLOY_HOOK_WEB` | GitHub secrets | the host's deploy hooks |
+
 ## Steps
 
 | Step | Result | |
@@ -114,6 +128,7 @@ another service's data is to ask that service.
 
 - [ADR 0001: Two services, a database each, and a small shared kit](docs/adr/0001-two-services-with-their-own-databases.md)
 - [ADR 0002: Orders and stock agree through events](docs/adr/0002-orders-and-stock-agree-through-events.md)
+- [ADR 0003: Run the demo on free hosts that sleep](docs/adr/0003-run-the-demo-on-free-hosts-that-sleep.md)
 
 ## How it is built
 

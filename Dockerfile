@@ -8,6 +8,14 @@ RUN pnpm fetch
 COPY . .
 RUN pnpm install --offline --frozen-lockfile
 
+FROM build AS web-build
+RUN pnpm --filter "@horeca/web..." run build
+
+FROM nginxinc/nginx-unprivileged:stable-alpine AS web
+COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=web-build /repo/apps/web/dist /usr/share/nginx/html
+
+# Last on purpose: Render builds the last stage and passes SERVICE from the service's settings.
 FROM build AS service-build
 ARG SERVICE
 RUN pnpm --filter "@horeca/${SERVICE}..." run build \
@@ -19,10 +27,3 @@ WORKDIR /app
 COPY --from=service-build /out ./
 USER node
 CMD ["node", "dist/main.js"]
-
-FROM build AS web-build
-RUN pnpm --filter "@horeca/web..." run build
-
-FROM nginxinc/nginx-unprivileged:stable-alpine AS web
-COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=web-build /repo/apps/web/dist /usr/share/nginx/html

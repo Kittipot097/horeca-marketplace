@@ -1,6 +1,6 @@
 import { id, type Order, placeOrder as placeOrderBody, type PlaceOrder, type SellerOrder } from "@horeca/contracts";
-import { ProblemException, Valid } from "@horeca/service-kit";
-import { Body, Controller, Get, Headers, Inject, Param, Post, Res } from "@nestjs/common";
+import { ProblemException, Valid, WriteLimit } from "@horeca/service-kit";
+import { Body, Controller, Get, Headers, Inject, Param, Post, Res, UseGuards } from "@nestjs/common";
 import { type Catalog, CatalogUnavailable, placeOrder } from "./application/place-order.js";
 import { Orders } from "./infrastructure/orders.js";
 
@@ -16,6 +16,7 @@ export class OrderingController {
 
   /** 201 for a new order, 200 when the key shows this is a retry of one that already exists. */
   @Post("orders")
+  @UseGuards(WriteLimit)
   async place(
     @Headers("idempotency-key") key: string | undefined,
     @Body(new Valid(placeOrderBody)) body: PlaceOrder,

@@ -1,0 +1,50 @@
+# The public demo, on free plans only. Secrets (sync: false) are typed in once in the dashboard.
+# Render does not deploy by itself: .github/workflows/ci.yml asks for it after every check passed.
+services:
+  - type: web
+    name: horeca-marketplace-catalog
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    autoDeployTrigger: "off"
+    healthCheckPath: /health/live
+    envVars:
+      - { key: SERVICE, value: catalog } # the Dockerfile's build argument
+      - { key: DATABASE_URL, sync: false }
+      - { key: RABBITMQ_URL, sync: false }
+      - { key: WRITES_PER_MINUTE, value: "30" }
+      - { key: DEMO_RESET, value: "true" }
+
+  - type: web
+    name: horeca-marketplace-ordering
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    autoDeployTrigger: "off"
+    healthCheckPath: /health/live
+    envVars:
+      - { key: SERVICE, value: ordering }
+      - { key: DATABASE_URL, sync: false }
+      - { key: RABBITMQ_URL, sync: false }
+      # The public address: free services cannot receive private network traffic.
+      - { key: CATALOG_URL, value: https://horeca-marketplace-catalog.onrender.com }
+      - { key: WRITES_PER_MINUTE, value: "30" }
+      - { key: DEMO_RESET, value: "true" }
+
+  - type: web
+    name: horeca-marketplace
+    runtime: static
+    branch: main
+    autoDeployTrigger: "off"
+    buildCommand: npm install --global pnpm@12.26.0 && pnpm install --frozen-lockfile && pnpm --filter "@horeca/web..." run build
+    staticPublishPath: apps/web/dist
+    envVars:
+      - { key: NODE_VERSION, value: "24" }
+      - { key: SKIP_INSTALL_DEPS, value: "true" }
+    # Same paths as apps/web/nginx.conf, so the browser code is identical everywhere.
+    routes:
+      - { type: rewrite, source: /api/catalog/*, destination: https://horeca-marketplace-catalog.onrender.com/* }
+      - { type: rewrite, source: /api/ordering/*, destination: https://horeca-marketplace-ordering.onrender.com/* }
+      - { type: rewrite, source: /*, destination: /index.html }

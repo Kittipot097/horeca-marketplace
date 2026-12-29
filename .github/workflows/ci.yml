@@ -8,7 +8,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A release must not be cut off halfway by the next merge.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -56,3 +57,26 @@ jobs:
           name: playwright-report
           path: tests/e2e/playwright-report/
           retention-days: 7
+
+  release:
+    name: deploy · smoke test online
+    needs: [check, stack]
+    # SITE_URL is a repository variable. A fork without it runs the checks and deploys nothing.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.SITE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: { name: production, url: "${{ vars.SITE_URL }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - name: Ask the host to deploy exactly the commit that was tested
+        env:
+          HOOKS: ${{ secrets.DEPLOY_HOOK_CATALOG }} ${{ secrets.DEPLOY_HOOK_ORDERING }} ${{ secrets.DEPLOY_HOOK_WEB }}
+        run: |
+          set -- $HOOKS
+          [ $# -eq 3 ] || { echo "Three DEPLOY_HOOK_* secrets are needed, found $#"; exit 1; }
+          for hook in "$@"; do curl --fail --silent --show-error --output /dev/null "$hook&ref=$GITHUB_SHA"; done
+      - name: Wait for this version, then place a real order
+        run: node scripts/smoke.mjs "${{ vars.SITE_URL }}" "$GITHUB_SHA"

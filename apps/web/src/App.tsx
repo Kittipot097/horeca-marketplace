@@ -6,6 +6,7 @@ import { OrdersPage } from "./pages/OrdersPage";
 import { SellerPage } from "./pages/SellerPage";
 import { ShopPage } from "./pages/ShopPage";
 import { Page } from "./ui";
+import { WakeUpNotice } from "./WakeUpNotice";
 
 export function App() {
   const { items } = useCart();
@@ -21,6 +22,7 @@ export function App() {
           <NavLink to="/seller">Seller desk</NavLink>
         </nav>
       </header>
+      <WakeUpNotice />
       <Routes>
         <Route path="/" element={<ShopPage />} />
         <Route path="/cart" element={<CartPage />} />

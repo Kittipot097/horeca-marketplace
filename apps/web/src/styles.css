@@ -73,6 +73,7 @@ tbody th { font-weight: 600; }
 .total strong { font-size: 1.5rem; }
 .note { display: grid; gap: 0.5rem; justify-items: start; padding: 0.75rem 1rem; border-radius: 0.5rem; background: var(--turmeric-wash); }
 .note ul { margin: 0; padding-left: 1.25rem; }
+.wake { width: min(50rem, 100% - 2rem); margin: 1rem auto 0; }
 .note-error { background: var(--chilli-wash); }
 
 .checkout { display: grid; gap: 0.5rem; }
