@@ -1,0 +1,69 @@
+# Local use only: the passwords here protect nothing and every port is bound to this machine.
+name: horeca-marketplace
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - postgres-data:/var/lib/postgresql
+    ports: ["127.0.0.1:54329:5432"]
+    healthcheck:
+      # Over TCP: the temporary server that runs init.sql only listens on a socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: horeca
+      RABBITMQ_DEFAULT_PASS: horeca
+    ports: ["127.0.0.1:56729:5672", "127.0.0.1:15679:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  catalog:
+    build: { context: ., target: service, args: { SERVICE: catalog } }
+    environment:
+      PORT: 4301
+      DATABASE_URL: postgres://catalog:catalog@postgres:5432/catalog
+      RABBITMQ_URL: amqp://horeca:horeca@rabbitmq:5672
+    ports: ["127.0.0.1:4301:4301"]
+    depends_on: &infra
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4301/health/ready"]
+      interval: 3s
+      retries: 20
+
+  ordering:
+    build: { context: ., target: service, args: { SERVICE: ordering } }
+    environment:
+      PORT: 4302
+      DATABASE_URL: postgres://ordering:ordering@postgres:5432/ordering
+      RABBITMQ_URL: amqp://horeca:horeca@rabbitmq:5672
+    ports: ["127.0.0.1:4302:4302"]
+    depends_on: *infra
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4302/health/ready"]
+      interval: 3s
+      retries: 20
+
+  web:
+    build: { context: ., target: web }
+    ports: ["127.0.0.1:4300:8080"]
+    depends_on: [catalog, ordering]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 3s
+      retries: 20
+
+volumes:
+  postgres-data:
