@@ -1,6 +1,6 @@
 import type { Order, Product, Quote } from "@horeca/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "./App";
@@ -85,3 +85,16 @@ it("keeps the cart after a failed order and retries with the same key", async ()
   expect(keys[1]).toBe(keys[0]);
   expect(screen.getByRole("link", { name: "Cart (0)" })).toBeTruthy();
 });
+
+it("explains the wait while the free servers wake up, then loads what had failed", async () => {
+  const ready = (service: string) => () => Response.json({ service, status: "up", checks: {} });
+  const quotes = handlers["/api/catalog/quotes"] as Handler;
+  const asleep = () => new Response("Bad gateway", { status: 502 });
+  Object.assign(handlers, { "/api/catalog/quotes": asleep, "/api/catalog/health/ready": asleep, "/api/ordering/health/ready": ready("ordering") });
+  openCartWith(10);
+  expect(await screen.findByText(/They are waking up/, {}, { timeout: 4000 })).toBeTruthy();
+
+  Object.assign(handlers, { "/api/catalog/quotes": quotes, "/api/catalog/health/ready": ready("catalog") });
+  expect(await screen.findByRole("rowheader", { name: "Flour" }, { timeout: 5000 })).toBeTruthy();
+  await waitFor(() => expect(screen.queryByText(/They are waking up/)).toBeNull());
+}, 10_000);

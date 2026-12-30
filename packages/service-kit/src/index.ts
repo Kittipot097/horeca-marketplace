@@ -5,3 +5,4 @@ export { DATABASE, InfrastructureModule } from "./infrastructure.module.js";
 export { MessageBus, PermanentError } from "./message-bus.js";
 export { enqueue } from "./outbox.js";
 export { startService } from "./start.js";
+export { WriteLimit } from "./write-limit.js";

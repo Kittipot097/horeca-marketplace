@@ -1,4 +1,5 @@
 import {
+  healthReport,
   type ItemProblem,
   itemProblem,
   order,
@@ -51,6 +52,8 @@ const post = (body: unknown, headers: Record<string, string> = {}): RequestInit 
 });
 
 export const api = {
+  /** Fails until both services can do their work. Both are asked at the same time. */
+  awake: () => Promise.all([call(healthReport, "/catalog/health/ready"), call(healthReport, "/ordering/health/ready")]),
   products: () => call(z.array(product), "/catalog/products"),
   sellers: () => call(z.array(seller), "/catalog/sellers"),
   restock: (productId: string, quantity: number): Promise<Product> =>

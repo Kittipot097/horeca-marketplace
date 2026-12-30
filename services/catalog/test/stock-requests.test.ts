@@ -139,3 +139,36 @@ it("retries a message that keeps failing a limited number of times, then sets it
   expect(Date.now() - started).toBeGreaterThanOrEqual(300);
   expect(await stockOf(id)).toBe(1);
 });
+
+const RICE = "00000000-0000-4000-8000-000000000101";
+
+it("puts the demo data back once a day, and limits writes, when the demo settings are on", async () => {
+  const visitorProduct = await addProduct(5);
+  await database.query("update products set stock = 0 where id = $1", [RICE]);
+  const start = async () => {
+    const app = await NestFactory.create(CatalogModule.forEnv({ ...env, DEMO_RESET: true, WRITES_PER_MINUTE: 1 }), { logger: false });
+    await app.listen(0, "127.0.0.1");
+    return app;
+  };
+
+  await (await start()).close();
+  expect(await stockOf(RICE)).toBe(0); // the last reset is not a day old yet
+
+  await database.query("update demo_reset set last_at = now() - interval '25 hours'");
+  const app = await start();
+  apps.push(app);
+  expect(await stockOf(RICE)).toBe(400);
+  expect(await stockOf(visitorProduct.id)).toBeUndefined();
+
+  const restock = async () =>
+    fetch(`${await app.getUrl()}/products/${RICE}/restock`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ quantity: 1 }),
+    });
+  expect((await restock()).status).toBe(200);
+  const refused = await restock();
+  expect(refused.status).toBe(429);
+  expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(0);
+  expect(await stockOf(RICE)).toBe(401);
+});

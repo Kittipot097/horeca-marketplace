@@ -2,6 +2,7 @@ import { Controller, Get, Inject, Res } from "@nestjs/common";
 import { type CheckStatus, type HealthReport, reportHealth } from "@horeca/contracts";
 
 export const SERVICE_NAME = Symbol("SERVICE_NAME");
+export const COMMIT = Symbol("COMMIT");
 export const HEALTH_CHECKS = Symbol("HEALTH_CHECKS");
 
 /** Resolves when the dependency works and rejects when it does not. */
@@ -11,13 +12,14 @@ export type HealthChecks = Record<string, () => Promise<void>>;
 export class HealthController {
   constructor(
     @Inject(SERVICE_NAME) private readonly service: string,
+    @Inject(COMMIT) private readonly commit: string,
     @Inject(HEALTH_CHECKS) private readonly checks: HealthChecks,
   ) {}
 
   /** Is the process running? A platform restarts the service when this fails, so it checks nothing else. */
   @Get("live")
   live() {
-    return { service: this.service, status: "up" };
+    return { service: this.service, status: "up", commit: this.commit };
   }
 
   /** Can the service do its work? A platform stops sending traffic when this fails. */

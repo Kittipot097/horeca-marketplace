@@ -6,6 +6,7 @@ import { eventually } from "@horeca/testing";
 import type { INestApplication } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { type Channel, type ChannelModel, connect } from "amqplib";
+import pg from "pg";
 import { afterAll, beforeAll, beforeEach, expect, inject, it } from "vitest";
 import { OrderingModule } from "../src/app.module.js";
 
@@ -21,6 +22,7 @@ const quote: Quote = {
   problems: [],
 };
 
+let env: Parameters<typeof OrderingModule.forEnv>[0];
 let app: INestApplication;
 let catalog: Server;
 let answer: { status: number; body: unknown };
@@ -36,15 +38,13 @@ beforeAll(async () => {
   await new Promise<void>((resolve) => catalog.listen(0, "127.0.0.1", resolve));
   const { port } = catalog.address() as AddressInfo;
 
-  app = await NestFactory.create(
-    OrderingModule.forEnv({
-      PORT: 0,
-      DATABASE_URL: inject("databaseUrl"),
-      RABBITMQ_URL: inject("rabbitmqUrl"),
-      CATALOG_URL: `http://127.0.0.1:${port}`,
-    }),
-    { logger: false },
-  );
+  env = {
+    PORT: 0,
+    DATABASE_URL: inject("databaseUrl"),
+    RABBITMQ_URL: inject("rabbitmqUrl"),
+    CATALOG_URL: `http://127.0.0.1:${port}`,
+  };
+  app = await NestFactory.create(OrderingModule.forEnv(env), { logger: false });
   await app.listen(0, "127.0.0.1");
   url = await app.getUrl();
   await eventually(async () => ((await fetch(`${url}/health/ready`)).ok ? true : undefined));
@@ -172,4 +172,22 @@ it("shows a seller only its own part", async () => {
   const mine = (await (await fetch(`${url}/sellers/${FARM}/orders`)).json()) as { orderId: string; sellerId: string }[];
   expect(mine.find((part) => part.orderId === order.id)).toBeDefined();
   expect(new Set(mine.map((part) => part.sellerId))).toEqual(new Set([FARM]));
+});
+
+it("clears decided orders after a day when the demo settings are on, and keeps undecided ones", async () => {
+  const orders = await Promise.all([1, 2, 3].map(async () => (await place()).json() as Promise<Order>));
+  const [old, undecided, recent] = orders.map((order) => order.id);
+  const database = new pg.Pool({ connectionString: env.DATABASE_URL });
+  try {
+    await database.query("update order_parts set status = 'confirmed' where order_id = any($1::uuid[])", [[old, recent]]);
+    await database.query("update orders set placed_at = now() - interval '25 hours' where id = any($1::uuid[])", [[old, undecided]]);
+    await database.query("update demo_reset set last_at = now() - interval '25 hours'");
+    const demo = await NestFactory.create(OrderingModule.forEnv({ ...env, DEMO_RESET: true }), { logger: false });
+    await demo.init();
+    await demo.close();
+  } finally {
+    await database.end();
+  }
+  const statuses = await Promise.all([old, undecided, recent].map(async (id) => (await fetch(`${url}/orders/${id}`)).status));
+  expect(statuses).toEqual([404, 200, 200]);
 });

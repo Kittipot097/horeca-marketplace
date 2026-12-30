@@ -10,8 +10,8 @@ import {
   restock,
   type Seller,
 } from "@horeca/contracts";
-import { ProblemException, Valid } from "@horeca/service-kit";
-import { Body, Controller, Get, HttpCode, Inject, Param, Post } from "@nestjs/common";
+import { ProblemException, Valid, WriteLimit } from "@horeca/service-kit";
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, UseGuards } from "@nestjs/common";
 import type { z } from "zod";
 import { priceFor } from "./domain/pricing.js";
 import { Products } from "./infrastructure/products.js";
@@ -31,6 +31,7 @@ export class CatalogController {
   }
 
   @Post("products")
+  @UseGuards(WriteLimit)
   async add(@Body(new Valid(newProduct)) body: NewProduct): Promise<Product> {
     const added = await this.products.add(body);
     if (!added) throw new ProblemException(422, "unknown_seller", "There is no seller with this id");
@@ -38,6 +39,7 @@ export class CatalogController {
   }
 
   @Post("products/:id/restock")
+  @UseGuards(WriteLimit)
   @HttpCode(200)
   async restock(
     @Param("id", new Valid(id)) productId: string,
