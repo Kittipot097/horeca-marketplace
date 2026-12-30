@@ -46,8 +46,8 @@ function measure(version, rate) {
     const { status, stdout, stderr } = load(rate, DURATION);
     const orders = Number(/^decision +(\d+)/m.exec(stdout)?.[1] ?? 0);
     const cpu = SERVICES.map((service, i) => `${service} ${((cpuMicros(service) - before[i]) / orders / 1000).toFixed(2)}`);
-    const errors = stderr.split("\n").filter((line) => line.includes("level=error")).slice(0, 5).join("\n");
-    if (errors) console.log(`${errors}\n${compose(version, ["logs", "--no-color", "--tail", "20", "ordering", "catalog"])}`);
+    const errors = stderr.split("\n").filter((line) => line.includes("level=error") && !line.includes("thresholds")).slice(0, 5).join("\n");
+    if (errors) console.log(`${errors}\n${compose(version, ["logs", "--no-color", "ordering", "catalog"]).split("\n").filter((line) => /WARN|ERROR/.test(line)).slice(0, 20).join("\n")}`);
     console.log(`[${version}] ${stdout}CPU ms per order: ${cpu.join("   ")}\n${status === 0 ? "limits met" : "LIMITS EXCEEDED"}\n`);
     return status === 0;
   } finally {

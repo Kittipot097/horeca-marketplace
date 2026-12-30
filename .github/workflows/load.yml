@@ -4,11 +4,9 @@ name: Load test
 on:
   workflow_dispatch:
     inputs:
-      compare: { description: "Commit to compare with", default: main }
-      rates: { description: "Orders per second", default: "60" }
+      compare: { description: "Commit to compare with", default: origin/main }
+      rates: { description: "Orders per second", default: "80 200" }
       rounds: { description: "Rounds per version", default: "3" }
-  push:
-    branches: ["perf/**"]
 
 permissions:
   contents: read
@@ -24,6 +22,6 @@ jobs:
         with: { node-version-file: .nvmrc, package-manager-cache: false }
       - run: node tests/load/run.mjs $RATES
         env:
-          RATES: ${{ inputs.rates || '80 200' }}
-          COMPARE: ${{ inputs.compare || 'origin/main' }}
-          ROUNDS: ${{ inputs.rounds || '3' }}
+          RATES: ${{ inputs.rates }}
+          COMPARE: ${{ inputs.compare }}
+          ROUNDS: ${{ inputs.rounds }}
