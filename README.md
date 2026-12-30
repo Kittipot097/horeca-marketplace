@@ -10,7 +10,7 @@ duplicate messages, and finishing an order when one service was down.
 **Try it: https://horeca-marketplace-web.onrender.com** (the free servers sleep, so the first visit
 can take about a minute)
 
-> **Status: step 5 of 6.** There are no accounts: anyone can act as a buyer or a seller. The demo
+> **Status: all six steps are done.** There are no accounts: anyone can act as a buyer or a seller. The demo
 > data is reset daily.
 
 **In short**
@@ -130,7 +130,7 @@ without the `SITE_URL` repository variable runs the checks and skips the release
 | 3 | Orders and stock across services: outbox, idempotent consumers, no overselling | done |
 | 4 | Web screens for buyer and seller, with accessibility checks | done |
 | 5 | Continuous deployment with a smoke test after each release | done |
-| 6 | Load test, one measured bottleneck fixed, one refactoring | next |
+| 6 | Load test, one measured bottleneck fixed, one refactoring | done |
 
 ## Decisions
 
