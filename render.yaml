@@ -34,7 +34,7 @@ services:
       - { key: DEMO_RESET, value: "true" }
 
   - type: web
-    name: horeca-marketplace
+    name: horeca-marketplace-web
     runtime: static
     branch: main
     autoDeployTrigger: "off"
