@@ -7,8 +7,11 @@ This is a practice project with made-up data, built in small reviewed steps. It 
 of ordering that are hard to get right across services: never selling stock twice, surviving
 duplicate messages, and finishing an order when one service was down.
 
-> **Status: step 4 of 6.** Ordering works end to end on one machine. It is not deployed yet, and
-> there are no accounts: anyone who can open it can act as a buyer or a seller.
+**Try it: https://horeca-marketplace-web.onrender.com** (the free servers sleep, so the first visit
+can take about a minute)
+
+> **Status: step 5 of 6.** There are no accounts: anyone can act as a buyer or a seller. The demo
+> data is reset daily.
 
 **In short**
 
@@ -121,8 +124,8 @@ without the `SITE_URL` repository variable runs the checks and skips the release
 | 2 | Pricing, order splitting and order status as plain TypeScript, test first | done |
 | 3 | Orders and stock across services: outbox, idempotent consumers, no overselling | done |
 | 4 | Web screens for buyer and seller, with accessibility checks | done |
-| 5 | Continuous deployment with a smoke test after each release | next |
-| 6 | Load test, one measured bottleneck fixed, one refactoring | |
+| 5 | Continuous deployment with a smoke test after each release | done |
+| 6 | Load test, one measured bottleneck fixed, one refactoring | next |
 
 ## Decisions
 
