@@ -25,14 +25,14 @@ describe("mergeItems", () => {
 });
 
 describe("splitBySeller", () => {
-  it("gives each seller its own lines and total, in the order sellers appear in the cart", () => {
+  it("gives each seller its own lines, in the order sellers appear in the cart", () => {
     const rice = line("rice", "grain", 12, 16_500);
     const basil = line("basil", "farm", 3, 2_000);
     const flour = line("flour", "grain", 2, 4_000);
 
     expect(splitBySeller([rice, basil, flour])).toEqual([
-      { sellerId: "grain", sellerName: "grain Co.", lines: [rice, flour], total: 206_000 },
-      { sellerId: "farm", sellerName: "farm Co.", lines: [basil], total: 6_000 },
+      { sellerId: "grain", sellerName: "grain Co.", lines: [rice, flour] },
+      { sellerId: "farm", sellerName: "farm Co.", lines: [basil] },
     ]);
   });
 

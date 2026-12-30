@@ -17,7 +17,6 @@ export interface SellerPart {
   sellerId: string;
   sellerName: string;
   lines: PricedLine[];
-  total: number;
 }
 
 /** Must run before pricing: the price of a product depends on its total quantity. */
@@ -33,9 +32,8 @@ export function splitBySeller(lines: readonly PricedLine[]): SellerPart[] {
   const parts = new Map<string, SellerPart>();
   for (const line of lines) {
     const { sellerId, sellerName } = line;
-    const part = parts.get(sellerId) ?? { sellerId, sellerName, lines: [], total: 0 };
+    const part = parts.get(sellerId) ?? { sellerId, sellerName, lines: [] };
     part.lines.push(line);
-    part.total += line.unitPrice * line.quantity;
     parts.set(sellerId, part);
   }
   return [...parts.values()];

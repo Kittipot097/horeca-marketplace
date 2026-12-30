@@ -4,6 +4,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import type pg from "pg";
 import type { NewOrder, OrderStore } from "../application/place-order.js";
 import { applyDecision, type DecisionResult, orderStatus, type PartState, type StockDecision } from "../domain/order-status.js";
+import { amountOwed, partTotal } from "../domain/order-total.js";
 
 interface PartRow extends Omit<OrderPart, "total"> {
   orderId: string;
@@ -16,8 +17,6 @@ const PARTS = `
     p.seller_id as "sellerId", p.seller_name as "sellerName", p.status, p.lines, p.shortages
   from order_parts p join orders o on o.id = p.order_id`;
 
-const totalOf = (lines: OrderPart["lines"]) => lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
-
 const toPart = ({ id, sellerId, sellerName, status, lines, shortages }: PartRow): OrderPart => ({
   id,
   sellerId,
@@ -25,7 +24,7 @@ const toPart = ({ id, sellerId, sellerName, status, lines, shortages }: PartRow)
   status,
   lines,
   shortages,
-  total: totalOf(lines),
+  total: partTotal(lines),
 });
 
 /** Groups rows that arrive sorted by order into orders. */
@@ -40,7 +39,7 @@ function toOrders(rows: readonly PartRow[]): Order[] {
       placedAt: first.placedAt.toISOString(),
       status: orderStatus(parts.map((part) => part.status)),
       parts,
-      total: parts.filter((part) => part.status !== "rejected").reduce((sum, part) => sum + part.total, 0),
+      total: amountOwed(parts),
     };
   });
 }
