@@ -111,25 +111,25 @@ export class Orders implements OrderStore {
     }));
   }
 
-  /**
-   * Returns undefined when there is no such part. Almost every answer is the first one for a pending
-   * part, so that case is a single statement: reading first took four round trips per message, which
-   * is what limited the whole service under load (ADR 0004). `status = 'pending'` makes two answers
-   * at once safe, because the second finds nothing to change and is then judged by the domain rule.
-   */
+  /** Returns undefined when there is no such part. The row lock makes two answers take turns. */
   async decide(partId: string, decision: StockDecision): Promise<DecisionResult | undefined> {
-    const shortages = decision.status === "rejected" ? decision.shortages : [];
-    const updated = await this.database.query(
-      "update order_parts set status = $2, shortages = $3 where id = $1 and status = 'pending'",
-      [partId, decision.status, JSON.stringify(shortages)],
-    );
-    if (updated.rowCount === 1) return { kind: "changed", state: decision };
-
-    // A part that is no longer pending never changes again, so reading it without a lock is safe.
-    const { rows } = await this.database.query<{ status: PartState["status"]; shortages: Shortage[] }>(
-      "select status, shortages from order_parts where id = $1",
-      [partId],
-    );
-    return rows[0] && applyDecision(rows[0], decision);
+    return withTransaction(this.database, async (client) => {
+      const { rows } = await client.query<{ status: PartState["status"]; shortages: Shortage[] }>(
+        "select status, shortages from order_parts where id = $1 for update",
+        [partId],
+      );
+      const [current] = rows;
+      if (!current) return undefined;
+      const result = applyDecision(current, decision);
+      if (result.kind === "changed") {
+        const shortages = result.state.status === "rejected" ? result.state.shortages : [];
+        await client.query("update order_parts set status = $2, shortages = $3 where id = $1", [
+          partId,
+          result.state.status,
+          JSON.stringify(shortages),
+        ]);
+      }
+      return result;
+    });
   }
 }
