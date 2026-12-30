@@ -40,9 +40,13 @@ export const options = {
 };
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
-const get = (path, name) => http.get(BASE + path, { tags: { name } });
+const noted = (response, name) => {
+  if (response.status >= 400 || response.status === 0) console.error(`${name}: ${response.status} ${response.error || response.body}`);
+  return response;
+};
+const get = (path, name) => noted(http.get(BASE + path, { tags: { name } }), name);
 const post = (path, body, name, headers = {}) =>
-  http.post(BASE + path, JSON.stringify(body), { headers: { "content-type": "application/json", ...headers }, tags: { name } });
+  noted(http.post(BASE + path, JSON.stringify(body), { headers: { "content-type": "application/json", ...headers }, tags: { name } }), name);
 
 /** Looks at the shop, checks the price, orders from two sellers and waits for both to answer. */
 export function buyer() {

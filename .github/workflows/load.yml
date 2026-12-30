@@ -26,4 +26,4 @@ jobs:
         env:
           RATES: ${{ inputs.rates || '80 200' }}
           COMPARE: ${{ inputs.compare || 'origin/main' }}
-          ROUNDS: ${{ inputs.rounds || '2' }}
+          ROUNDS: ${{ inputs.rounds || '3' }}
