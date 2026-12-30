@@ -24,6 +24,6 @@ jobs:
         with: { node-version-file: .nvmrc, package-manager-cache: false }
       - run: node tests/load/run.mjs $RATES
         env:
-          RATES: ${{ inputs.rates || '40 80 120' }}
+          RATES: ${{ inputs.rates || '80 200' }}
           COMPARE: ${{ inputs.compare || 'origin/main' }}
-          ROUNDS: ${{ inputs.rounds || '1' }}
+          ROUNDS: ${{ inputs.rounds || '2' }}
