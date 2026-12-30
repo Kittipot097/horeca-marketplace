@@ -1,0 +1,29 @@
+name: Load test
+
+# Started by hand: it compares two versions and says nothing about whether a change is correct.
+on:
+  workflow_dispatch:
+    inputs:
+      compare: { description: "Commit to compare with", default: main }
+      rates: { description: "Orders per second", default: "60" }
+      rounds: { description: "Rounds per version", default: "3" }
+  push:
+    branches: ["perf/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v5
+        with: { node-version-file: .nvmrc, package-manager-cache: false }
+      - run: node tests/load/run.mjs $RATES
+        env:
+          RATES: ${{ inputs.rates || '40 80 120' }}
+          COMPARE: ${{ inputs.compare || 'origin/main' }}
+          ROUNDS: ${{ inputs.rounds || '1' }}
