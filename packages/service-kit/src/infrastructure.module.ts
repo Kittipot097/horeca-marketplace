@@ -7,6 +7,7 @@ import type { ServiceEnv } from "./env.js";
 import { COMMIT, HEALTH_CHECKS, HealthController, type HealthChecks, SERVICE_NAME } from "./health.controller.js";
 import { MessageBus } from "./message-bus.js";
 import { outboxMigration } from "./outbox.js";
+import { PreparedClient } from "./prepared-client.js";
 import { MinuteBudget, WRITE_BUDGET, WriteLimit } from "./write-limit.js";
 
 export const DATABASE = Symbol("DATABASE");
@@ -54,7 +55,7 @@ export class InfrastructureModule implements OnModuleInit, OnApplicationShutdown
         {
           provide: DATABASE,
           useFactory: () => {
-            const pool = new pg.Pool({ connectionString: env.DATABASE_URL, connectionTimeoutMillis: 5000 });
+            const pool = new pg.Pool({ connectionString: env.DATABASE_URL, connectionTimeoutMillis: 5000, Client: PreparedClient });
             // Without a listener, losing an idle connection would crash the process.
             pool.on("error", (error) => logger.warn(`Postgres connection lost: ${error.message}`));
             return pool;

@@ -1,0 +1,9 @@
+# Added to the normal stack for load tests. Fixed CPU shares make two runs comparable, and VERSION
+# lets run.mjs switch between two builds of the services.
+name: horeca-load
+services:
+  catalog: { image: "horeca-load-catalog:${VERSION:-new}", cpus: 1 }
+  ordering: { image: "horeca-load-ordering:${VERSION:-new}", cpus: 1 }
+  postgres: { cpus: 1.5 }
+  rabbitmq: { cpus: 1 }
+  web: { cpus: 0.5 }

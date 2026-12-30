@@ -13,11 +13,11 @@ export class Products {
   constructor(@Inject(DATABASE) private readonly database: pg.Pool) {}
 
   async sellers(): Promise<Seller[]> {
-    return (await this.database.query<Seller>("select id, name from sellers order by name")).rows;
+    return (await this.database.query<Seller>("select id, name from sellers order by name", [])).rows;
   }
 
   async list(): Promise<Product[]> {
-    return (await this.database.query<Product>(`${SELECT} order by s.name, p.name, p.id`)).rows;
+    return (await this.database.query<Product>(`${SELECT} order by s.name, p.name, p.id`, [])).rows;
   }
 
   async byIds(ids: readonly string[]): Promise<Map<string, Product>> {

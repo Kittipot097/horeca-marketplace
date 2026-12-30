@@ -19,6 +19,8 @@ can take about a minute)
 - Events are saved in the same transaction as the change they announce, and every consumer accepts
   the same event twice.
 - With the broker or the catalog down, orders already placed wait and finish later.
+- Load tested with 100,000 past orders on fixed CPU shares. Reusing query plans took 26 % off the
+  database's CPU time per order ([how it was measured](docs/adr/0004-reuse-query-plans.md)).
 - Business rules are plain TypeScript, written test first. The history shows each failing test
   before the code that makes it pass.
 
@@ -50,6 +52,9 @@ pnpm acceptance   # the rules in plain English: tests/acceptance/features/orderi
 pnpm e2e          # a real browser, with keyboard and WCAG 2.2 AA checks
 pnpm outage       # stops the broker, the catalog and the database, and checks orders still end up right
 ```
+
+`pnpm load` puts load on a separate stack of its own. To compare two versions, use the "Load test"
+workflow: a computer that is also doing other things gives numbers that mean nothing.
 
 `pnpm e2e` needs a browser once: `pnpm --filter @horeca/e2e exec playwright install chromium`.
 The suites leave test products and orders behind; `docker compose down -v` clears them.
@@ -132,6 +137,7 @@ without the `SITE_URL` repository variable runs the checks and skips the release
 - [ADR 0001: Two services, a database each, and a small shared kit](docs/adr/0001-two-services-with-their-own-databases.md)
 - [ADR 0002: Orders and stock agree through events](docs/adr/0002-orders-and-stock-agree-through-events.md)
 - [ADR 0003: Run the demo on free hosts that sleep](docs/adr/0003-run-the-demo-on-free-hosts-that-sleep.md)
+- [ADR 0004: Reuse query plans, found by a load test](docs/adr/0004-reuse-query-plans.md)
 
 ## How it is built
 

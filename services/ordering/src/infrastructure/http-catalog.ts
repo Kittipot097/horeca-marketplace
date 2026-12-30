@@ -1,3 +1,4 @@
+import { Logger } from "@nestjs/common";
 import { type Quote, quote } from "@horeca/contracts";
 import { type Catalog, CatalogUnavailable } from "../application/place-order.js";
 import type { CartItem } from "../domain/cart.js";
@@ -6,6 +7,8 @@ import type { CartItem } from "../domain/cart.js";
 const TIMEOUT_MS = 2000;
 
 export class HttpCatalog implements Catalog {
+  private readonly logger = new Logger(HttpCatalog.name);
+
   constructor(private readonly baseUrl: string) {}
 
   async quote(items: readonly CartItem[]): Promise<Quote> {
@@ -19,6 +22,9 @@ export class HttpCatalog implements Catalog {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       return quote.parse(await response.json());
     } catch (error) {
+      // `fetch failed` says nothing by itself; the reason is in its cause.
+      const cause = error instanceof Error && error.cause ? ` (${String(error.cause)})` : "";
+      this.logger.warn(`No usable answer from the catalog: ${String(error)}${cause}`);
       throw new CatalogUnavailable("No usable answer from the catalog", { cause: error });
     }
   }
